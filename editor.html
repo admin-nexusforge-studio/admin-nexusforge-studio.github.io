@@ -397,7 +397,7 @@
         </div>
         <div>
           <label class="f" for="ghBranch">Branch</label>
-          <input type="text" id="ghBranch" value="new-products">
+          <input type="text" id="ghBranch" value="main">
         </div>
         <div>
           <label class="f" for="ghMessage">Commit message</label>
@@ -1977,6 +1977,17 @@
       }
       var tree = await res.json();
 
+      // A commit's parent must be the branch's HEAD *commit* SHA — not the tree
+      // SHA (the tree SHA is what /git/trees returns, and passing it as a parent
+      // is invalid). Read the branch ref explicitly to get the real commit SHA.
+      var headRes = await fetch(GITHUB_API + "/repos/" + repo + "/git/refs/heads/" + branch, { headers: ghHeaders() });
+      if (!headRes.ok) {
+        var herr = await headRes.json().catch(function () { return {}; });
+        showStatus("Failed to read branch head: " + (herr.message || headRes.status), false);
+        return;
+      }
+      var headSha = (await headRes.json()).object.sha;
+
       // Warn about conflicts for the files we have locally.
       var conflict = null;
       if (fileText) {
@@ -2033,18 +2044,34 @@
       // commit" endpoint. The repo-level /repos/{owner}/{repo}/commits path was
       // retired (it returns 404), which is what made the earlier commit attempt
       // fail.
-      var body = { message: message, parents: [tree.sha], tree: newTree.sha };
+      var body = { message: message, parents: [headSha], tree: newTree.sha };
       var post = await fetch(GITHUB_API + "/repos/" + repo + "/git/commits", {
         method: "POST",
         headers: ghHeaders(),
         body: JSON.stringify(body)
       });
-      if (post.ok) {
-        showStatus("Committed to " + repo + " (" + branch + ")." + (i18nFileText ? " Both products.js and i18n-products.js." : " (products.js only — i18n file not loaded.)"), true);
-      } else {
+      if (!post.ok) {
         var err = await post.json().catch(function () { return {}; });
         showStatus("Commit failed: " + (err.message || post.status), false);
+        return;
       }
+      var commit = await post.json();
+
+      // A git commit object alone does NOT move the branch ref (unlike the old
+      // repo-level /commits endpoint). Point the branch at the new commit so the
+      // change actually lands on the branch. force:false fails safely if the
+      // branch moved between read and write.
+      var refRes = await fetch(GITHUB_API + "/repos/" + repo + "/git/refs/heads/" + branch, {
+        method: "PATCH",
+        headers: ghHeaders(),
+        body: JSON.stringify({ sha: commit.sha, force: false })
+      });
+      if (!refRes.ok) {
+        var rerr = await refRes.json().catch(function () { return {}; });
+        showStatus("Commit created (" + commit.sha + ") but the branch was not updated: " + (rerr.message || refRes.status), false);
+        return;
+      }
+      showStatus("Committed to " + repo + " (" + branch + ") as " + commit.sha + "." + (i18nFileText ? " Both products.js and i18n-products.js." : " (products.js only — i18n file not loaded.)"), true);
     } catch (e) {
       showStatus("Commit failed: " + e.message, false);
     }
