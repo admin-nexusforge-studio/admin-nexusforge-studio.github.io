@@ -1965,7 +1965,11 @@
     try {
       // Fetch the current tree so we can replace only the files we commit and
       // carry everything else over unchanged (tree + commit API).
-      var res = await fetch(GITHUB_API + "/repos/" + repo + "/trees/" + branch, { headers: ghHeaders() });
+      // NOTE: use the Git-database endpoint /git/trees/{ref}. The older
+      // /repos/{owner}/{repo}/trees/{ref} path no longer exists (it returns 404),
+      // which is what makes the CORS preflight fail with
+      // "Response to preflight request doesn't pass access control check".
+      var res = await fetch(GITHUB_API + "/repos/" + repo + "/git/trees/" + branch, { headers: ghHeaders() });
       if (!res.ok) {
         var gerr = await res.json().catch(function () { return {}; });
         showStatus("Failed to read current tree: " + (gerr.message || res.status), false);
@@ -1996,19 +2000,36 @@
 
       var entries = tree.tree.map(function (entry) {
         if (entry.path === productsPath) {
-          return { path: productsPath, content: btoa(unescape(encodeURIComponent(buildFileText(products)))), type: "blob" };
+          return { path: productsPath, mode: "100644", content: btoa(unescape(encodeURIComponent(buildFileText(products)))), type: "blob" };
         }
         if (entry.path === i18nPath && i18nFileText) {
-          return { path: i18nPath, content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" };
+          return { path: i18nPath, mode: "100644", content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" };
         }
         return entry;
       });
       // If the i18n file is not in the repo yet but is loaded locally, add it as new.
       if (i18nFileText && !entries.some(function (e) { return e.path === i18nPath; })) {
-        entries.push({ path: i18nPath, content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" });
+        entries.push({ path: i18nPath, mode: "100644", content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" });
       }
 
-      var body = { message: message, parent: tree.sha, tree: entries };
+      // Create the new tree object first. Entries with `content` are written
+      // out as blobs; carried-over entries keep their existing `sha`. The
+      // commit endpoint only accepts a tree SHA (not the entry list), so this
+      // step is required before creating the commit.
+      var treeRes = await fetch(GITHUB_API + "/repos/" + repo + "/git/trees", {
+        method: "POST",
+        headers: ghHeaders(),
+        body: JSON.stringify({ base_tree: tree.sha, tree: entries })
+      });
+      if (!treeRes.ok) {
+        var terr = await treeRes.json().catch(function () { return {}; });
+        showStatus("Failed to create tree: " + (terr.message || treeRes.status), false);
+        return;
+      }
+      var newTree = await treeRes.json();
+
+      // Create the commit pointing at the new tree (single parent).
+      var body = { message: message, parents: [tree.sha], tree: newTree.sha };
       var post = await fetch(GITHUB_API + "/repos/" + repo + "/commits", {
         method: "POST",
         headers: ghHeaders(),
