@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusForge Studio — Product Editor</title>
+<style>
+  :root {
+    --ink: #12140F;
+    --beige-100: #FCFAF8;
+    --brown-100: #75533B;
+    --grey-300: #616161;
+    --grey-200: #ACAAA7;
+    --grey-100: #EEECEB;
+    --green-200: #517939;
+    --red-200: #C52643;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Onest", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--beige-100);
+    color: var(--ink);
+  }
+  header {
+    background: var(--ink);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  header .sub { color: #b9b5ad; font-size: 13px; }
+  header .header-right { display: flex; align-items: center; gap: 14px; }
+  #app { display: flex; min-height: calc(100vh - 52px); }
+  aside {
+    width: 280px;
+    flex: 0 0 280px;
+    background: #fff;
+    border-right: 1px solid var(--grey-100);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+  .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sidebar-head h2 { font-size: 15px; margin: 0; font-weight: 600; }
+  .file-box {
+    border: 1px dashed var(--grey-200);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--grey-300);
+  }
+  #productList { display: flex; flex-direction: column; gap: 8px; }
+  .product-item {
+    border: 1px solid var(--grey-100);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    cursor: pointer;
+    background: #fff;
+    transition: border-color .15s, background .15s;
+  }
+  .product-item:hover { border-color: var(--grey-200); }
+  .product-item.selected { border-color: var(--brown-100); background: #fff8f0; }
+  .product-item .p-title { font-weight: 600; font-size: 14px; }
+  .product-item .p-slug { font-size: 12px; color: var(--grey-300); font-family: ui-monospace, monospace; }
+  .product-item .p-meta { font-size: 12px; color: var(--grey-300); margin-top: 2px; }
+  .btn {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn:hover { background: #000; }
+  .btn.secondary { background: #fff; color: var(--ink); }
+  .btn.secondary:hover { background: var(--grey-100); }
+  .btn.danger { background: var(--red-200); border-color: var(--red-200); }
+  .btn.danger:hover { background: #a51f35; }
+  .btn.small { padding: 5px 10px; font-size: 12px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  main { flex: 1; padding: 20px 28px; overflow-y: auto; }
+  .no-product { color: var(--grey-300); font-size: 15px; padding: 40px 0; text-align: center; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  section.card {
+    background: #fff;
+    border: 1px solid var(--grey-100);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  section.card h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--grey-300);
+  }
+  label.f { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  label.f .hint { display: block; font-weight: 400; font-size: 11px; color: var(--grey-300); margin-top: 1px; }
+  input[type="text"], input[type="number"], input[type="color"], input[type="password"],
+  select, textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border: 1px solid var(--grey-200);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  input[type="text"]:focus, input[type="number"]:focus, input[type="color"]:focus,
+  input[type="password"]:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--brown-100);
+    outline-offset: -1px;
+    border-color: var(--brown-100);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 140px; }
+  .row.narrow > * { flex: 0 1 120px; }
+  .row .grow { flex: 2; min-width: 200px; }
+  .row .fixed { flex: 0 0 80px; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .check-row input { width: auto; flex: 0 0 auto; }
+  .dynamic { display: flex; flex-direction: column; gap: 10px; }
+  .ditem {
+    border: 1px solid var(--grey-100);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #fff;
+  }
+  .ditem-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .add-btn {
+    margin-top: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--green-200);
+    background: none;
+    border: 1px dashed var(--green-200);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .add-btn:hover { background: #eef3e9; }
+  #outputPanel {
+    background: #fff;
+    border: 1px solid var(--grey-100);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  #outputPanel h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--grey-300); }
+  .output-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .output-tabs button {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 6px 14px; border-radius: 8px; border: 1px solid var(--grey-200);
+    background: #fff; color: var(--ink); cursor: pointer;
+  }
+  .output-tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  pre {
+    background: var(--ink);
+    color: #f0ede6;
+    border-radius: 8px;
+    padding: 14px;
+    overflow-x: auto;
+    max-height: 380px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.5;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    margin: 0;
+  }
+  .output-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  #errors {
+    display: none;
+    background: #fff5f5;
+    border: 1px solid var(--red-200);
+    color: var(--red-200);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  #errors ul { margin: 6px 0 0; padding-left: 18px; }
+  #errors.show { display: block; }
+  .status { font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .status.ok { color: var(--green-200); font-weight: 600; }
+  .status.err { color: var(--red-200); font-weight: 600; }
+  .warn-box {
+    background: #fff8e8;
+    border: 1px solid #d9a400;
+    color: #8a6a00;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .note { font-size: 12px; color: var(--grey-300); margin-top: 8px; line-height: 1.5; }
+  select[multiple] { flex: 1; min-width: 160px; }
+  .color-pair { display: flex; gap: 6px; flex: 1; min-width: 140px; }
+  .color-pair input[type="color"] { width: auto; flex: 0 0 40px; padding: 6px; border-radius: 6px; cursor: pointer; }
+
+  /* Related products — tag input with search */
+  .related-field { position: relative; }
+  .related-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 8px;
+    border: 1px solid var(--grey-200);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .related-chips:focus-within {
+    outline: 2px solid var(--brown-100);
+    outline-offset: -1px;
+    border-color: var(--brown-100);
+  }
+  .related-chips input[type="text"] {
+    flex: 1;
+    min-width: 120px;
+    border: none;
+    outline: none;
+    padding: 2px 4px;
+    background: transparent;
+    font-size: 13px;
+  }
+  .related-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px 3px 10px;
+    border: 1px solid var(--grey-200);
+    border-radius: 999px;
+    background: var(--grey-100);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .related-chip .chip-remove {
+    border: none;
+    background: none;
+    color: var(--grey-300);
+    font-size: 12px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .related-chip .chip-remove:hover { color: var(--red-200); background: #fff5f5; }
+  .related-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid var(--grey-200);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .1);
+    z-index: 10;
+    padding: 4px;
+  }
+  .related-dropdown[hidden] { display: none; }
+  .related-option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .related-option:hover { background: var(--grey-100); }
+  .related-option.selected { background: #eef3e9; }
+  .related-option.selected .r-title { color: var(--green-200); font-weight: 600; }
+  .related-option .r-title { font-weight: 500; }
+  .related-option .r-slug { font-size: 11px; color: var(--grey-300); }
+  .related-empty { padding: 10px 12px; font-size: 13px; color: var(--grey-300); }
+  .related-clear {
+    margin-top: 8px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--red-200);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  .related-clear:hover { text-decoration: underline; }
+  .related-clear:disabled { color: var(--grey-200); cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>NexusForge Studio — Product Editor</h1>
+    <div class="sub">Load products.js &gt; edit &gt; copy or commit to GitHub</div>
+  </div>
+  <div class="header-right">
+    <div class="sub">Admin tool — never published to the store</div>
+    <button class="btn small secondary" id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<div id="app">
+  <aside>
+    <div class="sidebar-head">
+      <h2>Products</h2>
+      <button class="btn small" id="addProductBtn">+ New</button>
+    </div>
+    <div class="file-box">
+      <label for="fileInput">Load products.js</label>
+      <input type="file" id="fileInput" accept=".js" hidden>
+      <button class="btn secondary small" id="loadBtn">Browse…</button>
+      <div id="loadedFile" style="font-size:12px;color:var(--grey-300);"></div>
+    </div>
+    <div class="file-box">
+      <label for="i18nFileInput">Load i18n-products.js (Bulgarian)</label>
+      <input type="file" id="i18nFileInput" accept=".js" hidden>
+      <button class="btn secondary small" id="loadI18nBtn">Browse…</button>
+      <div id="loadedI18nFile" style="font-size:12px;color:var(--grey-300);"></div>
+    </div>
+    <div id="productList"></div>
+    <div class="note">
+      <b>Workflow</b> — Load products.js and i18n-products.js from the repo, edit any
+      product (English + Bulgarian on the same page), then either <b>copy the JS</b>
+      and paste it into the file, or use the <b>GitHub commit</b> panel to push both
+      files in a single commit.
+    </div>
+  </aside>
+
+  <main>
+    <div id="errors">
+      <b>Fix these before committing:</b>
+      <ul id="errorList"></ul>
+    </div>
+    <div id="formArea">
+      <div class="no-product">Load products.js and select a product to edit.</div>
+    </div>
+    <div id="outputPanel">
+      <h3>Output</h3>
+      <div class="output-tabs">
+        <button id="tabJs" class="active">JS (paste into products.js)</button>
+        <button id="tabJson">JSON (strict)</button>
+      </div>
+      <pre id="outputPreview"></pre>
+      <div class="output-actions">
+        <button class="btn small" id="copyJsBtn">Copy JS</button>
+        <button class="btn small" id="copyJsonBtn">Copy JSON</button>
+        <button class="btn small secondary" id="copyAllJsonBtn">Copy all products (JSON)</button>
+      </div>
+      <div class="status" id="copyStatus"></div>
+    </div>
+    <section class="card">
+      <h3>Commit to GitHub</h3>
+      <div class="warn-box">
+        The commit replaces <code>assets/js/data/products.js</code> in the repo with the
+        file you loaded (with your changes applied). The token is kept in this field only —
+        it is never saved to your browser, so it is cleared when you close the page.
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="f" for="ghPat">GitHub Personal Access Token</label>
+          <input type="password" id="ghPat" placeholder="(repo: contents, write)">
+        </div>
+        <div>
+          <label class="f" for="ghRepo">Repository</label>
+          <input type="text" id="ghRepo" value="NexusForge-Studio/NexusForge-Studio.github.io">
+        </div>
+        <div>
+          <label class="f" for="ghBranch">Branch</label>
+          <input type="text" id="ghBranch" value="new-products">
+        </div>
+        <div>
+          <label class="f" for="ghMessage">Commit message</label>
+          <input type="text" id="ghMessage" value="Update products">
+        </div>
+      </div>
+      <div class="output-actions">
+        <button class="btn small secondary" id="fetchLatestBtn">Fetch latest from GitHub</button>
+        <button class="btn small" id="commitBtn">Commit (products.js + i18n)</button>
+      </div>
+      <div class="status" id="ghStatus"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Auth gate (see the login page, deployed as index.html) ----
+  // This editor is protected by a simple password gate. The login page sets the
+  // flag below in sessionStorage after the correct password is entered. Without
+  // the flag, redirect to the login page so the editor never renders.
+  // Deploy the login page as index.html; change LOGIN_PAGE if you rename it.
+  var LOGIN_PAGE = "index.html";
+  if (!sessionStorage.getItem("nexusforgeEditorAuth")) {
+    location.href = LOGIN_PAGE;
+    return;
+  }
+
+  /* =====================================================
+     State
+  ===================================================== */
+  var fileText = "";        // original products.js text
+  var products = [];        // parsed product objects
+  var selectedIndex = -1;   // index into products
+  var colorConstants = [];  // [{name, label, hex}] extracted from the file
+  var outputMode = "js";    // "js" | "json"
+
+  // Bulgarian (i18n) overlay file
+  var i18nFileText = "";                 // original i18n-products.js text
+  var i18nBySlug = {};                   // slug -> i18n entry object (editable)
+  var i18nOriginalBySlug = {};           // slug -> i18n entry as loaded (for unchanged-region comparison)
+  var i18nConstants = {};                // { COLOUR: {...}, MATTE: {...}, DETAIL_ALT: "…", … }
+  var i18nOriginalRegions = {};          // slug -> exact region text from the loaded file (for comment preservation)
+  var i18nSlugOrder = [];                // slugs in file order (for stable re-serialization)
+
+  /* =====================================================
+     DOM helpers
+  ===================================================== */
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (k === "class") node.className = attrs[k];
+        else if (k === "value") node.value = attrs[k];
+        else if (k === "innerHTML") node.innerHTML = attrs[k];
+        else if (attrs[k] === true) node.setAttribute(k, "");
+        else node.setAttribute(k, attrs[k]);
+      }
+    }
+    if (children) {
+      var list = Array.isArray(children) ? children : [children];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] == null) continue;
+        node.appendChild(typeof list[i] === "string" ? document.createTextNode(list[i]) : list[i]);
+      }
+    }
+    return node;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text)
+        .then(function () { return true; })
+        .catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  /* =====================================================
+     File parsing
+  ===================================================== */
+  // The three helper functions defined at the top of products.js.
+  function colour(values) { return { name: "Colour", type: "swatch", values: values }; }
+  function size(values) { return { name: "Size", type: "pill", values: values }; }
+  function finish(values) { return { name: "Finish", type: "pill", values: values }; }
+
+  function parseProducts(text) {
+    var factory = new Function("colour", "size", "finish", text);
+    factory(colour, size, finish);
+    if (!Array.isArray(window.PRODUCTS)) {
+      throw new Error("Could not parse products.js — window.PRODUCTS is not an array.");
+    }
+    return window.PRODUCTS;
+  }
+
+  // Read a raw input value: checkbox → boolean, number → number|null.
+  function inputValue(node) {
+    if (node.type === "checkbox") return node.checked;
+    if (node.type === "number") {
+      var v = node.value;
+      return v === "" ? null : parseFloat(v);
+    }
+    return node.value;
+  }
+
+  // Assign a value at a dotted path like "options:0:values:1:label", walking every level.
+  function setField(p, key, value) {
+    if (key.indexOf(":") === -1) { p[key] = value; return; }
+    var parts = key.split(":");
+    var cur = p;
+    for (var i = 0; i < parts.length - 1; i++) {
+      var part = parts[i];
+      if (cur[part] === undefined || cur[part] === null) cur[part] = {};
+      cur = cur[part];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  // Assign a value to the Bulgarian (i18n) entry of the selected product.
+  // Key format: "bg:<field>" plus optional path parts, e.g.
+  //   bg:title, bg:description:0, bg:specs:1:0, bg:imageAlts:2,
+  //   bg:options:Colour:source, bg:options:Size:0:key, bg:options:Size:0:value
+  function setBgField(key, value) {
+    var e = getI18nEntry();
+    if (!e) return;
+    var parts = key.split(":"); // parts[0] === "bg"
+    var field = parts[1];
+    var rest = parts.slice(2);
+    switch (field) {
+      case "title":
+      case "badge":
+      case "short":
+      case "care":
+        e[field] = value;
+        break;
+      case "description":
+      case "highlights":
+      case "imageAlts":
+        e[field] = e[field] || [];
+        e[field][parseInt(rest[0], 10)] = value;
+        break;
+      case "specs":
+        e.specs = e.specs || [];
+        e.specs[parseInt(rest[0], 10)] = e.specs[parseInt(rest[0], 10)] || [];
+        e.specs[parseInt(rest[0], 10)][parseInt(rest[1], 10)] = value;
+        break;
+      case "reviews":
+        e.reviews = e.reviews || [];
+        e.reviews[parseInt(rest[0], 10)] = e.reviews[parseInt(rest[0], 10)] || {};
+        e.reviews[parseInt(rest[0], 10)][rest[1]] = value;
+        break;
+      case "options":
+        setBgOptionField(e, rest[0], rest[1], rest[2], value);
+        break;
+    }
+  }
+
+  // Handle one field of an options group inside the i18n entry:
+  // name (rename group) / source (constant|inline) / const (constant name) /
+  // "<i>:key" and "<i>:value" (inline rows).
+  function setBgOptionField(e, optName, sub, kind, value) {
+    e.options = e.options || {};
+    var opt = e.options[optName];
+    if (sub === "name") {
+      if (value !== optName) {
+        e.options[value] = opt;
+        delete e.options[optName];
+      }
+      return;
+    }
+    if (sub === "source") {
+      if (value === "constant") {
+        // Fall back to COLOUR when switching from inline with no prior constant.
+        var name = findI18nConstantName(opt) || "COLOUR";
+        // Clone the constant so the form edits don't mutate the shared global.
+        e.options[optName] = deepClone(i18nConstants[name]);
+      }
+      // switching to "inline" keeps the object as-is; rows become visible.
+      return;
+    }
+    if (sub === "const") {
+      if (i18nConstants[value]) e.options[optName] = deepClone(i18nConstants[value]);
+      return;
+    }
+    // Inline row: sub is the row index, kind is "key" or "value".
+    var idx = parseInt(sub, 10);
+    if (opt == null) opt = e.options[optName] = {};
+    if (kind === "key") {
+      var keys = Object.keys(opt);
+      var oldKey = keys[idx];
+      if (oldKey && value && oldKey !== value) {
+        opt[value] = opt[oldKey];
+        delete opt[oldKey];
+      }
+    } else if (kind === "value") {
+      opt[Object.keys(opt)[idx]] = value;
+    }
+  }
+
+  // Extract the COLOR_* constants so we can serialize back to the file's native style.
+  function extractColorConstants(text) {
+    var list = [];
+    var re = /const (COLOR_[A-Z0-9_]+)\s*=\s*\{\s*label:\s*"([^"]+)",\s*hex:\s*"([^"]+)"\s*\};/g;
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      list.push({ name: m[1], label: m[2], hex: m[3] });
+    }
+    return list;
+  }
+
+  /* =====================================================
+      i18n (Bulgarian overlay) parsing
+   ===================================================== */
+
+  // Given the index of an opening brace, find its matching closing brace.
+  // String- and comment-aware, so braces inside strings/comments are ignored.
+  function matchBrackets(text, openIdx) {
+    var depth = 0;
+    var inStr = null, inTemplate = false, inLine = false, inBlock = false;
+    for (var j = openIdx; j < text.length; j++) {
+      var c = text[j], n = text[j + 1];
+      if (inLine) { if (c === "\n") inLine = false; continue; }
+      if (inBlock) { if (c === "*" && n === "/") { inBlock = false; j++; } continue; }
+      if (inStr) { if (c === "\\") { j++; continue; } if (c === inStr) inStr = null; continue; }
+      if (inTemplate) { if (c === "\\") { j++; continue; } if (c === "`") inTemplate = false; continue; }
+      if (c === "/" && n === "/") { inLine = true; j++; continue; }
+      if (c === "/" && n === "*") { inBlock = true; j++; continue; }
+      if (c === '"' || c === "'" || c === "`") { inStr = c; continue; }
+      if (c === "{") depth++;
+      if (c === "}") { depth--; if (depth === 0) return { start: openIdx, end: j }; }
+    }
+    throw new Error("Unbalanced braces.");
+  }
+
+  // Parse i18n-products.js by stubbing window.LL.i18n so the file executes
+  // and we capture the object passed to i18n.addProducts().
+  function parseI18nProducts(text) {
+    var captured = null;
+    var prevLL = window.LL;
+    window.LL = { i18n: { addProducts: function (o) { captured = o; } } };
+    try {
+      new Function(text)();
+    } finally {
+      if (prevLL) window.LL = prevLL; else delete window.LL;
+    }
+    if (!captured || typeof captured !== "object" || Array.isArray(captured)) {
+      throw new Error("Could not parse i18n-products.js — i18n.addProducts was not called.");
+    }
+    return captured;
+  }
+
+  // Extract the constants from i18n-products.js:
+  // string constants (DETAIL_ALT, PACK_ALT, FARM_ALT) and object
+  // constants (COLOUR, MATTE).
+  function extractI18nConstants(text) {
+    var result = {};
+    var reStr = /const ([A-Z][A-Z0-9_]*)\s*=\s*"((?:[^"\\]|\\.)*)"/g;
+    var m;
+    while ((m = reStr.exec(text)) !== null) {
+      result[m[1]] = m[2].replace(/\\(['"\\])/g, "$1");
+    }
+    var reObj = /const ([A-Z][A-Z0-9_]*)\s*=\s*\{([\s\S]*?)\}\s*;/g;
+    while ((m = reObj.exec(text)) !== null) {
+      var obj = {};
+      var reEntry = /([A-Za-z0-9_$"]+)\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+      var m2;
+      while ((m2 = reEntry.exec(m[2])) !== null) {
+        var key = m2[1].replace(/^"/, "").replace(/"$/, "");
+        obj[key] = m2[2].replace(/\\(['"\\])/g, "$1");
+      }
+      result[m[1]] = obj;
+    }
+    return result;
+  }
+
+  // Record each product's exact region text (from `"slug": {` to its matching
+  // `}`) so that unchanged products keep their original formatting — including
+  // any commented-out lines — on re-write.
+  function extractI18nRegions(text) {
+    var regions = {};
+    var marker = "i18n.addProducts({";
+    var start = text.indexOf(marker);
+    if (start === -1) throw new Error("Could not find `i18n.addProducts({` in the file.");
+    var obj = matchBrackets(text, start + marker.length - 1); // index of opening {
+    // Find each top-level `"slug": {` inside the object.
+    var cur = obj.start + 1;
+    while (cur < obj.end) {
+      var q = text.indexOf('"', cur);
+      if (q === -1) break;
+      var q2 = text.indexOf('"', q + 1);
+      if (q2 === -1) break;
+      var slug = text.slice(q + 1, q2);
+      var colon = text.indexOf(":", q2 + 1);
+      var brace = text.indexOf("{", colon + 1);
+      if (colon === -1 || brace === -1) break;
+      if (text.slice(colon + 1, brace).trim() !== "") {
+        // not the direct `"slug": {` pattern — skip ahead
+        cur = q2 + 1;
+        continue;
+      }
+      if (text[brace] === "{") {
+        var region = matchBrackets(text, brace);
+        regions[slug] = text.slice(q, region.end + 1); // include the closing }
+        cur = region.end + 1;
+      } else {
+        cur = q2 + 1;
+      }
+    }
+    return regions;
+  }
+
+  // Strip // line comments (outside strings) and blank lines, trim trailing
+  // whitespace per line — used to compare original vs serialized regions.
+  function normalizeForCompare(text) {
+    return text.split("\n")
+      .map(function (line) {
+        var i = 0, inStr = null;
+        for (; i < line.length; i++) {
+          var c = line[i], n = line[i + 1];
+          if (inStr) { if (c === "\\") { i++; continue; } if (c === inStr) inStr = null; continue; }
+          if (c === '"' || c === "'") { inStr = c; continue; }
+          if (c === "/" && n === "/") break;
+        }
+        return line.slice(0, i).replace(/\s+$/, "");
+      })
+      .filter(function (line) { return line.length > 0; })
+      .join("\n");
+  }
+
+  function isSameObject(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    var ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(b, ka[i]) || a[ka[i]] !== b[ka[i]]) return false;
+    }
+    return true;
+  }
+
+  // The i18n entry for the selected product (created lazily, keyed by slug).
+  function getI18nEntry() {
+    var p = getSelected();
+    if (!p || !p.slug) return null;
+    if (!i18nBySlug[p.slug]) i18nBySlug[p.slug] = {};
+    return i18nBySlug[p.slug];
+  }
+
+  function i18nEntryIsEmpty(e) {
+    return !e || Object.keys(e).length === 0;
+  }
+
+  /* =====================================================
+     Serialization
+  ===================================================== */
+  var FIELD_ORDER = [
+    "slug", "title", "category", "price", "compareAt", "rating", "reviewCount",
+    "stock", "featured", "badge", "short", "description", "options", "soldOut",
+    "images", "highlights", "specs", "care", "related", "reviews", "personalization"
+  ];
+  var OPTION_FNS = { Colour: "colour", Size: "size", Finish: "finish" };
+
+  function isFlatObject(o) {
+    return Object.keys(o).every(function (k) {
+      var v = o[k];
+      return v === null || typeof v === "string" || typeof v === "number" || typeof v === "boolean";
+    });
+  }
+
+  // Generic JS value serializer. Arrays are always multi-line; flat objects are one line.
+  function serJs(value, indent) {
+    var pad = " ".repeat(indent);
+    var padIn = " ".repeat(indent + 2);
+    if (value === null) return "null";
+    if (typeof value === "boolean") return String(value);
+    if (typeof value === "number") return String(value);
+    if (typeof value === "string") return JSON.stringify(value);
+    if (Array.isArray(value)) {
+      // Removed rows are left as `undefined` holes in the array — skip them.
+      var items = value.filter(function (v) { return v !== undefined; });
+      if (items.length === 0) return "[]";
+      return "[\n" + items.map(function (v) { return padIn + serJs(v, indent + 2); }).join(",\n") + ",\n" + pad + "]";
+    }
+    if (typeof value === "object") {
+      var keys = Object.keys(value).filter(function (k) { return value[k] !== undefined; });
+      if (keys.length === 0) return "{}";
+      if (isFlatObject(value)) {
+        return "{ " + keys.map(function (k) { return k + ": " + serJs(value[k], indent + 2); }).join(", ") + " }";
+      }
+      return "{\n" + keys.map(function (k) { return padIn + k + ": " + serJs(value[k], indent + 2); }).join(",\n") + ",\n" + pad + "}";
+    }
+    return String(value);
+  }
+
+  function serValue(v) {
+    // Prefer the file's native shorthand: { ...COLOR_TERRA, price: 0 }
+    var match = null;
+    for (var i = 0; i < colorConstants.length; i++) {
+      if (colorConstants[i].label === v.label && colorConstants[i].hex === v.hex) {
+        match = colorConstants[i];
+        break;
+      }
+    }
+    if (match) return "{ ..." + match.name + ", price: " + v.price + " }";
+    var parts = [];
+    if (v.label !== undefined && v.label !== "") parts.push("label: " + JSON.stringify(v.label));
+    if (v.hex !== undefined && v.hex !== "") parts.push("hex: " + JSON.stringify(v.hex));
+    if (v.value !== undefined && v.value !== "") parts.push("value: " + JSON.stringify(v.value));
+    if (v.price !== undefined && v.price !== null) parts.push("price: " + v.price);
+    return "{ " + parts.join(", ") + " }";
+  }
+
+  function serOptionGroup(o, valuePad) {
+    var fn = OPTION_FNS[o.name] || null;
+    var values = (o.values || []).map(function (v) { return " ".repeat(valuePad) + serValue(v); }).join(",\n");
+    var closePad = " ".repeat(valuePad - 2);
+    if (fn) {
+      return fn + "([\n" + values + ",\n" + closePad + "])";
+    }
+    return "{ name: " + JSON.stringify(o.name) + ", type: " + JSON.stringify(o.type) + ", values: [\n" + values + ",\n" + closePad + "] }";
+  }
+
+  function serOptions(options, indent) {
+    var groupPad = " ".repeat(indent + 2);
+    var valuePad = indent + 4; // number of spaces (serOptionGroup expects a number)
+    return "[\n" + (options || []).map(function (o) { return groupPad + serOptionGroup(o, valuePad); }).join(",\n") + ",\n" + " ".repeat(indent) + "]";
+  }
+
+  // Multi-line object: one key per line (used for review entries).
+  function serObjectMultiLine(value, indent) {
+    var pad = " ".repeat(indent);
+    var padIn = " ".repeat(indent + 2);
+    var keys = Object.keys(value).filter(function (k) { return value[k] !== undefined; });
+    if (keys.length === 0) return "{}";
+    return "{\n" + keys.map(function (k) { return padIn + k + ": " + serJs(value[k], indent + 2); }).join(",\n") + ",\n" + pad + "}";
+  }
+
+  // Single-line array of scalars: ["a", "b"] (related).
+  function serSimpleArray(arr, indent) {
+    if (!arr || arr.length === 0) return "[]";
+    return "[" + arr.map(function (v) { return serJs(v, indent); }).join(", ") + "]";
+  }
+
+  // Multi-line array of single-line string pairs: ["Colour", "Size"] (soldOut, specs).
+  function serPairArray(arr, indent) {
+    if (!arr) return "[]";
+    // Removed rows are left as `undefined` holes in the array — skip them.
+    var pairs = arr.filter(function (pair) { return pair !== undefined; });
+    if (pairs.length === 0) return "[]";
+    var pad = " ".repeat(indent);
+    var padIn = " ".repeat(indent + 2);
+    return "[\n" + pairs.map(function (pair) { return padIn + "[" + (pair || []).map(function (v) { return serJs(v, indent + 4); }).join(", ") + "]"; }).join(",\n") + ",\n" + pad + "]";
+  }
+
+  // Multi-line array of multi-line objects (reviews).
+  function serObjectArray(arr, indent) {
+    if (!arr) return "[]";
+    // Removed rows are left as `undefined` holes in the array — skip them.
+    var objs = arr.filter(function (o) { return o !== undefined; });
+    if (objs.length === 0) return "[]";
+    var pad = " ".repeat(indent);
+    var padIn = " ".repeat(indent + 2);
+    return "[\n" + objs.map(function (o) { return padIn + serObjectMultiLine(o, indent + 2); }).join(",\n") + ",\n" + pad + "]";
+  }
+
+  /* ===== i18n (Bulgarian overlay) serialization ===== */
+
+  var I18N_FIELD_ORDER = ["title", "badge", "short", "description", "highlights", "specs", "care", "imageAlts", "options", "reviews"];
+
+  function deepClone(v) {
+    if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v)) return v.map(deepClone);
+    var out = {};
+    Object.keys(v).forEach(function (k) { out[k] = deepClone(v[k]); });
+    return out;
+  }
+
+  function isDeepEqual(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    var ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (var i = 0; i < ka.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(b, ka[i]) || !isDeepEqual(a[ka[i]], b[ka[i]])) return false;
+    }
+    return true;
+  }
+
+  // Serialize a scalar value for the i18n file (strings get JSON quoting/escaping).
+  function serI18nScalar(v) {
+    if (typeof v === "number") return String(v);
+    return JSON.stringify(v);
+  }
+
+  // Option keys are unquoted when they are plain identifiers, quoted otherwise
+  // (e.g. the numeric keys in moon-lamp's Size: { "15": "15 см", "20": "20 см" }).
+  function serI18nKey(k) {
+    return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+  }
+
+  // Return the name of the i18n constant that deeply equals v, or null.
+  function findI18nConstantName(v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    for (var name in i18nConstants) {
+      if (i18nConstants[name] && !Array.isArray(i18nConstants[name]) && isDeepEqual(i18nConstants[name], v)) return name;
+    }
+    return null;
+  }
+
+  // Serialize one value inside the options object: constant reference by name,
+  // inline one-line object, or scalar.
+  function serI18nOptionValue(v) {
+    if (typeof v !== "object" || v === null || Array.isArray(v)) return serI18nScalar(v);
+    var constName = findI18nConstantName(v);
+    if (constName) return constName;
+    var keys = Object.keys(v);
+    if (keys.length === 0) return "{}";
+    return "{ " + keys.map(function (k) { return serI18nKey(k) + ": " + serI18nScalar(v[k]); }).join(", ") + " }";
+  }
+
+  // Serialize the options object: one key per line, values inline.
+  function serI18nOptions(options) {
+    if (!options || Object.keys(options).length === 0) return "{}";
+    var lines = Object.keys(options).map(function (k) {
+      return "        " + serI18nKey(k) + ": " + serI18nOptionValue(options[k]);
+    });
+    return "{\n" + lines.join(",\n") + ",\n      }";
+  }
+
+  // A string array element that matches a string constant is emitted as the
+  // constant name (e.g. DETAIL_ALT / PACK_ALT inside imageAlts), matching the
+  // file's existing style.
+  function serI18nArrayItem(v) {
+    if (typeof v === "string") {
+      for (var name in i18nConstants) {
+        if (typeof i18nConstants[name] === "string" && i18nConstants[name] === v) return name;
+      }
+    }
+    return serI18nScalar(v);
+  }
+
+  // Multi-line array of strings (description, highlights, imageAlts).
+  function serI18nStringArray(arr, indent) {
+    if (!arr) return "[]";
+    // Removed rows are left as `undefined` holes in the array — skip them.
+    var items = arr.filter(function (v) { return v !== undefined; });
+    if (items.length === 0) return "[]";
+    var pad = " ".repeat(indent);
+    var padIn = " ".repeat(indent + 2);
+    return "[\n" + items.map(function (v) { return padIn + serI18nArrayItem(v); }).join(",\n") + ",\n" + pad + "]";
+  }
+
+  // Serialize one i18n entry: "slug": { ... } (no trailing comma — the caller joins).
+  function serializeI18nEntry(slug, e) {
+    var lines = [];
+    for (var i = 0; i < I18N_FIELD_ORDER.length; i++) {
+      var key = I18N_FIELD_ORDER[i];
+      if (e[key] === undefined || e[key] === null) continue;
+      var val;
+      if (key === "options") val = serI18nOptions(e.options);
+      else if (key === "description" || key === "highlights" || key === "imageAlts") val = serI18nStringArray(e[key], 6);
+      else if (key === "specs") val = serPairArray(e[key], 6);
+      else if (key === "reviews") val = serObjectArray(e.reviews, 6);
+      else val = serI18nScalar(e[key]);
+      lines.push("      " + key + ": " + val);
+    }
+    return JSON.stringify(slug) + ": {\n" + lines.join(",\n") + ",\n    }";
+  }
+
+  // Rebuild the i18n file text: unchanged entries keep their exact original
+  // region (including commented-out lines); changed entries are re-serialized;
+  // new entries are appended before the closing brace.
+  function buildI18nFileText() {
+    if (!i18nFileText) throw new Error("No i18n file loaded.");
+    var marker = "i18n.addProducts({";
+    var start = i18nFileText.indexOf(marker);
+    if (start === -1) throw new Error("Could not find `i18n.addProducts({` in the file.");
+    var brace = start + marker.length - 1; // index of the opening {
+    var obj = matchBrackets(i18nFileText, brace);
+
+    var entries = [];
+    i18nSlugOrder.forEach(function (slug) {
+      var orig = i18nOriginalBySlug[slug];
+      var cur = i18nBySlug[slug];
+      if (i18nEntryIsEmpty(cur)) return; // cleared → drop the entry from the file
+      if (orig && isDeepEqual(orig, cur)) {
+        entries.push(i18nOriginalRegions[slug]);
+        return;
+      }
+      entries.push(serializeI18nEntry(slug, cur));
+    });
+    Object.keys(i18nBySlug).forEach(function (slug) {
+      if (i18nSlugOrder.indexOf(slug) !== -1) return;
+      if (i18nEntryIsEmpty(i18nBySlug[slug])) return;
+      entries.push(serializeI18nEntry(slug, i18nBySlug[slug]));
+    });
+
+    // Body = the entries between the opening and closing braces. The original
+    // file indents the closing brace at 2 spaces and puts a blank line between
+    // entries, so we reproduce that exactly: each entry at 4 spaces, joined by
+    // ",\n\n", and the block ends with ",\n  }" (the closing brace is part of the
+    // body because slice(obj.end + 1) starts right after it).
+    var body = entries.length ? "\n" + entries.map(function (e) { return "    " + e; }).join(",\n\n") + ",\n  }" : "";
+    return i18nFileText.slice(0, obj.start + 1) + body + i18nFileText.slice(obj.end + 1);
+  }
+
+  function serializeProduct(p) {
+    var IND = 6; // product objects sit at indent 4, fields at 6
+    var lines = [];
+    for (var i = 0; i < FIELD_ORDER.length; i++) {
+      var key = FIELD_ORDER[i];
+      if (p[key] === undefined) continue;
+      var val;
+      if (key === "options") val = serOptions(p.options, IND);
+      else if (key === "related") val = serSimpleArray(p.related, IND);
+      else if (key === "soldOut" || key === "specs") val = serPairArray(p[key], IND);
+      else if (key === "reviews") val = serObjectArray(p.reviews, IND);
+      else val = serJs(p[key], IND);
+      lines.push(" ".repeat(IND) + key + ": " + val);
+    }
+    return "{\n" + lines.join(",\n") + ",\n    }";
+  }
+
+  // Replace the window.PRODUCTS = [ ... ] array region inside the original file text.
+  function replaceProductsArray(text, products) {
+    var marker = "window.PRODUCTS = [";
+    var start = text.indexOf(marker);
+    if (start === -1) throw new Error("Could not find `window.PRODUCTS = [` in the file.");
+    var i = start + marker.length - 1; // index of the opening bracket
+    var depth = 0;
+    var inStr = null, inTemplate = false, inLine = false, inBlock = false;
+    for (var j = i; j < text.length; j++) {
+      var c = text[j], n = text[j + 1];
+      if (inLine) { if (c === "\n") inLine = false; continue; }
+      if (inBlock) { if (c === "*" && n === "/") { inBlock = false; j++; } continue; }
+      if (inStr) { if (c === "\\") { j++; continue; } if (c === inStr) inStr = null; continue; }
+      if (inTemplate) { if (c === "\\") { j++; continue; } if (c === "`") inTemplate = false; continue; }
+      if (c === "/" && n === "/") { inLine = true; j++; continue; }
+      if (c === "/" && n === "*") { inBlock = true; j++; continue; }
+      if (c === '"' || c === "'" || c === "`") { inStr = c; continue; }
+      if (c === "[") depth++;
+      if (c === "]") { depth--; if (depth === 0) return { start: i, end: j }; }
+    }
+    throw new Error("Unbalanced brackets in products.js.");
+  }
+
+  function buildFileText(products) {
+    if (!fileText) throw new Error("No file loaded.");
+    var range = replaceProductsArray(fileText, products);
+    var body = products.map(function (p) { return "    " + serializeProduct(p); }).join(",\n");
+    // range.start is the index of the opening `[`, so keep it by slicing up to (and including) it.
+    return fileText.slice(0, range.start + 1) + "\n" + body + "\n  ]" + fileText.slice(range.end + 1);
+  }
+
+  /* =====================================================
+     Validation
+  ===================================================== */
+  function validateAll() {
+    var errors = [];
+    var slugs = {};
+    products.forEach(function (p, i) {
+      var label = p.slug ? ("#" + p.slug) : ("product " + (i + 1));
+      if (!p.slug) errors.push(label + ": slug is required");
+      if (p.slug && slugs[p.slug]) errors.push(label + ": duplicate slug (" + p.slug + ")");
+      if (p.slug) slugs[p.slug] = true;
+      if (!p.title) errors.push(label + ": title is required");
+      if (!p.category) errors.push(label + ": category is required");
+      if (p.price === undefined || p.price === null || isNaN(p.price)) errors.push(label + ": price is required");
+      if (p.images && p.images.length === 0) errors.push(label + ": at least one image is required");
+      if (p.images && p.images.some(function (img) { return !img.src; })) errors.push(label + ": every image needs a src");
+      if (p.rating !== undefined && p.rating !== null && (p.rating < 0 || p.rating > 5)) errors.push(label + ": rating must be 0–5");
+      // compareAt is treated as a "no discount" sentinel when falsy (0 / null), matching the site.
+      if (p.compareAt && p.price !== null && p.price !== undefined && p.compareAt <= p.price) errors.push(label + ": compareAt should be higher than price");
+      if (p.related) p.related.forEach(function (r) {
+        if (r && !products.some(function (q) { return q.slug === r; })) errors.push(label + ": related slug not found: " + r);
+      });
+      if (p.options) p.options.forEach(function (o) {
+        if (!o.name) errors.push(label + ": option group needs a name");
+        if (!o.values || o.values.length === 0) errors.push(label + ": option group \"" + o.name + "\" has no values");
+      });
+    });
+    return errors;
+  }
+
+  function renderErrors(errors) {
+    var box = $("errors");
+    var list = $("errorList");
+    list.innerHTML = "";
+    errors.forEach(function (e) {
+      list.appendChild(el("li", null, e));
+    });
+    if (errors.length) box.classList.add("show");
+    else box.classList.remove("show");
+  }
+
+  /* =====================================================
+     Sidebar
+  ===================================================== */
+  function renderSidebar() {
+    var list = $("productList");
+    list.innerHTML = "";
+    if (products.length === 0) {
+      list.appendChild(el("div", { class: "no-product" }, "No products loaded."));
+      return;
+    }
+    products.forEach(function (p, i) {
+      list.appendChild(el("div", { class: "product-item" + (i === selectedIndex ? " selected" : ""), "data-index": i }, [
+        el("div", { class: "p-title" }, p.title || "(no title)"),
+        el("div", { class: "p-slug" }, p.slug || ""),
+        el("div", { class: "p-meta" }, (p.price !== null && p.price !== undefined ? "$" + p.price : "") + " · " + (p.stock !== null && p.stock !== undefined ? p.stock + " in stock" : "") + (p.featured ? " · featured" : ""))
+      ]));
+    });
+    // Click handling is delegated on #productList in init (listeners must not
+    // be re-attached on every render).
+  }
+
+  function getSelected() {
+    return selectedIndex >= 0 ? products[selectedIndex] : null;
+  }
+
+  /* =====================================================
+      Related products — tag input helpers
+   ===================================================== */
+  function productBySlug(slug) {
+    for (var i = 0; i < products.length; i++) {
+      if (products[i].slug === slug) return products[i];
+    }
+    return null;
+  }
+
+  // Rebuild the chip list in place (keeps the search input, so focus survives).
+  function renderRelatedChips(fieldEl, p) {
+    var chips = fieldEl.querySelector(".related-chips");
+    var dropdown = fieldEl.querySelector(".related-dropdown");
+    var clearBtn = fieldEl.querySelector(".related-clear");
+    if (!chips || !p) return;
+    Array.prototype.forEach.call(chips.querySelectorAll(".related-chip"), function (chip) {
+      chip.remove();
+    });
+    (p.related || []).forEach(function (slug) {
+      var q = productBySlug(slug);
+      chips.appendChild(el("span", { class: "related-chip", title: slug }, [
+        el("span", null, q && q.title ? q.title : slug),
+        el("button", { type: "button", class: "chip-remove", "data-slug": slug, "aria-label": "Remove related product" }, "×")
+      ]));
+    });
+    if (clearBtn) clearBtn.disabled = (p.related || []).length === 0;
+    if (dropdown) dropdown.hidden = true;
+  }
+
+  // Populate the dropdown with products matching the query (by title or slug),
+  // excluding the currently edited product.
+  function showRelatedDropdown(input, query) {
+    var field = input.closest(".related-field");
+    var dropdown = field && field.querySelector(".related-dropdown");
+    if (!dropdown) return;
+    var p = getSelected();
+    var currentSlug = p ? p.slug : null;
+    var related = p ? (p.related || []) : [];
+    var q = (query || "").trim().toLowerCase();
+    dropdown.innerHTML = "";
+    var count = 0;
+    products.forEach(function (prod) {
+      if (prod.slug === currentSlug) return; // can't relate a product to itself
+      var title = prod.title || prod.slug || "";
+      if (q && title.toLowerCase().indexOf(q) === -1 && prod.slug.toLowerCase().indexOf(q) === -1) return;
+      count++;
+      dropdown.appendChild(el("button", {
+        type: "button",
+        class: "related-option" + (related.indexOf(prod.slug) !== -1 ? " selected" : ""),
+        "data-slug": prod.slug,
+        title: prod.slug
+      }, [
+        el("span", { class: "r-title" }, title),
+        el("span", { class: "r-slug" }, prod.slug)
+      ]));
+    });
+    if (count === 0) {
+      dropdown.appendChild(el("div", { class: "related-empty" }, "No products found"));
+    }
+    dropdown.hidden = false;
+  }
+
+  function hideRelatedDropdown() {
+    var dropdown = document.getElementById("relatedDropdown");
+    if (dropdown) dropdown.hidden = true;
+  }
+
+  /* =====================================================
+     Form
+  ===================================================== */
+  function renderForm() {
+    var area = $("formArea");
+    area.innerHTML = "";
+    var p = getSelected();
+    if (!p) {
+      area.appendChild(el("div", { class: "no-product" }, "Load products.js and select a product to edit."));
+      return;
+    }
+
+    // --- Basic ---
+    var basic = el("section", { class: "card" }, [
+      el("h3", null, "Basic"),
+      el("div", { class: "form-grid" }, [
+        field("slug", "Slug", "text", "url-friendly, unique — e.g. hexa-planter", p.slug),
+        field("title", "Title", "text", null, p.title),
+        field("category", "Category", "text", "Home, Desk, Gaming…", p.category),
+        fieldNumber("price", "Price", p.price, { step: "0.01" }),
+        fieldNumber("compareAt", "Compare at (old price)", p.compareAt, { step: "0.01", placeholder: "— (null)" }),
+        fieldNumber("rating", "Rating", p.rating, { step: "0.1", min: "0", max: "5" }),
+        fieldNumber("reviewCount", "Review count", p.reviewCount, { step: "1", placeholder: "— (null)" }),
+        fieldNumber("stock", "Stock", p.stock, { step: "1" }),
+        el("div", null, [
+          el("label", { class: "check-row" }, [el("input", { type: "checkbox", checked: p.featured, "data-key": "featured" }), "Featured"])
+        ]),
+        field("badge", "Badge", "text", "e.g. Best seller, New", p.badge)
+      ])
+    ]);
+    area.appendChild(basic);
+
+    // --- Description ---
+    var desc = el("section", { class: "card" }, [
+      el("h3", null, "Description"),
+      el("label", { class: "f" }, "Short"),
+      el("textarea", { value: p.short || "", "data-key": "short", rows: "2" }),
+      el("label", { class: "f", style: "margin-top: 14px" }, "Description (paragraphs)"),
+      el("div", { class: "dynamic" })
+    ]);
+    (p.description || []).forEach(function (txt, i) {
+      var ta = el("textarea", { value: txt, rows: "3", "data-key": "description:" + i });
+      var row = el("div", { class: "ditem" }, [ta, el("div", { class: "ditem-actions" }, [
+        el("button", { class: "btn small danger", "data-act": "remove-desc", "data-index": i }, "Remove")
+      ])]);
+      desc.lastElementChild.appendChild(row);
+    });
+    desc.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-desc" }, "+ Add paragraph"));
+    area.appendChild(desc);
+
+    // --- Options ---
+    var options = el("section", { class: "card" }, [
+      el("h3", null, "Options"),
+      el("div", { class: "dynamic", id: "optionsDynamic" })
+    ]);
+    (p.options || []).forEach(function (o, oi) {
+      options.lastElementChild.appendChild(renderOptionGroup(o, oi));
+    });
+    options.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-option" }, "+ Add option group (Colour / Size / Finish)"));
+    area.appendChild(options);
+
+    // --- Sold out ---
+    var soldOut = el("section", { class: "card" }, [
+      el("h3", null, "Sold out (colour × size)"),
+      el("div", { class: "dynamic", id: "soldOutDynamic" })
+    ]);
+    (p.soldOut || []).forEach(function (pair, i) {
+      soldOut.lastElementChild.appendChild(renderPairRow(pair[0], pair[1], i, "soldOut"));
+    });
+    soldOut.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-soldout" }, "+ Add sold-out combo"));
+    area.appendChild(soldOut);
+
+    // --- Personalization ---
+    var pers = el("section", { class: "card" }, [
+      el("h3", null, "Personalization fields"),
+      el("div", { class: "dynamic", id: "persDynamic" })
+    ]);
+    (p.personalization || []).forEach(function (f, i) {
+      pers.lastElementChild.appendChild(renderPersonalizationRow(f, i));
+    });
+    pers.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-personalization" }, "+ Add personalization field"));
+    area.appendChild(pers);
+
+    // --- Images ---
+    var images = el("section", { class: "card" }, [
+      el("h3", null, "Images (in order)"),
+      el("div", { class: "dynamic", id: "imagesDynamic" })
+    ]);
+    (p.images || []).forEach(function (img, i) {
+      images.lastElementChild.appendChild(renderImageRow(img, i));
+    });
+    images.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-image" }, "+ Add image"));
+    area.appendChild(images);
+
+    // --- Highlights ---
+    var highlights = el("section", { class: "card" }, [
+      el("h3", null, "Highlights"),
+      el("div", { class: "dynamic", id: "highlightsDynamic" })
+    ]);
+    (p.highlights || []).forEach(function (h, i) {
+      highlights.lastElementChild.appendChild(renderTextRow(h, i, "highlights"));
+    });
+    highlights.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-highlight" }, "+ Add highlight"));
+    area.appendChild(highlights);
+
+    // --- Specs ---
+    var specs = el("section", { class: "card" }, [
+      el("h3", null, "Specs (key / value)"),
+      el("div", { class: "dynamic", id: "specsDynamic" })
+    ]);
+    (p.specs || []).forEach(function (pair, i) {
+      specs.lastElementChild.appendChild(renderPairRow(pair[0], pair[1], i, "specs"));
+    });
+    specs.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-spec" }, "+ Add spec"));
+    area.appendChild(specs);
+
+    // --- Care ---
+    var care = el("section", { class: "card" }, [
+      el("h3", null, "Care"),
+      el("label", { class: "f" }, "Care instructions"),
+      el("textarea", { value: p.care || "", rows: "2", "data-key": "care" })
+    ]);
+    area.appendChild(care);
+
+    // --- Related ---
+    var chips = el("div", { class: "related-chips" });
+    (p.related || []).forEach(function (slug) {
+      var q = productBySlug(slug);
+      chips.appendChild(el("span", { class: "related-chip", title: slug }, [
+        el("span", null, q && q.title ? q.title : slug),
+        el("button", { type: "button", class: "chip-remove", "data-slug": slug, "aria-label": "Remove related product" }, "×")
+      ]));
+    });
+    chips.appendChild(el("input", { type: "text", id: "relatedSearch", placeholder: "Search products to add…", autocomplete: "off", "aria-label": "Search products to add as related" }));
+    var related = el("section", { class: "card" }, [
+      el("h3", null, "Related products"),
+      el("div", { class: "related-field" }, [
+        chips,
+        el("div", { class: "related-dropdown", id: "relatedDropdown", hidden: true }),
+        el("button", { class: "related-clear", id: "clearRelatedBtn", disabled: (p.related || []).length === 0 }, "Clear all")
+      ])
+    ]);
+    // Events are delegated on #formArea in init (the form DOM is rebuilt on
+    // every render, so per-element listeners must not be attached here).
+    area.appendChild(related);
+
+    // --- Reviews ---
+    var reviews = el("section", { class: "card" }, [
+      el("h3", null, "Reviews"),
+      el("div", { class: "dynamic", id: "reviewsDynamic" })
+    ]);
+    (p.reviews || []).forEach(function (r, i) {
+      reviews.lastElementChild.appendChild(renderReviewRow(r, i));
+    });
+    reviews.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-review" }, "+ Add review"));
+    area.appendChild(reviews);
+
+    // --- Bulgarian (i18n overlay) ---
+    var bg = el("section", { class: "card" }, [el("h3", null, "Bulgarian (i18n overlay)")]);
+    if (!i18nFileText) {
+      bg.appendChild(el("div", { class: "note" }, "Load i18n-products.js (sidebar) to edit the Bulgarian catalogue."));
+    } else {
+      var e = getI18nEntry();
+      if (!e) {
+        bg.appendChild(el("div", { class: "note" }, "Set an English slug first — the Bulgarian overlay is keyed by slug."));
+      } else {
+        renderBgContent(bg, e);
+      }
+    }
+    area.appendChild(bg);
+
+    // --- Bind all data-key inputs ---
+    area.querySelectorAll("[data-key]").forEach(function (node) {
+      node.addEventListener("input", function () {
+        var key = node.getAttribute("data-key");
+        if (key.indexOf("bg:") === 0) {
+          setBgField(key, inputValue(node));
+          // Renaming an option group changes its data-key — rebuild the form.
+          if (key.indexOf("bg:options:") === 0 && key.slice(-5) === ":name") renderForm();
+          refreshDerived();
+          return;
+        }
+        setField(p, key, inputValue(node));
+        refreshDerived();
+      });
+    });
+
+    // --- Action buttons (structural changes) ---
+    // Handled by the delegated listener on #formArea in init (must not be
+    // re-attached on every render).
+  }
+
+  function handleActButton(e) {
+    var btn = e.target.closest("[data-act]");
+    if (!btn) {
+      var bgBtn = e.target.closest("[data-bg-act]");
+      if (!bgBtn) return;
+      handleBgActButton(bgBtn.getAttribute("data-bg-act"), bgBtn.getAttribute("data-bg-index"), bgBtn.getAttribute("data-bg-option"));
+      return;
+    }
+    var p = getSelected();
+    if (!p) return;
+    var act = btn.getAttribute("data-act");
+    var idx = btn.getAttribute("data-index");
+    var i = idx !== null ? parseInt(idx, 10) : -1;
+
+    function removeRow() {
+      if (act === "remove-desc") (p.description || [])[i] = undefined;
+      if (act === "remove-soldout") (p.soldOut || [])[i] = undefined;
+      if (act === "remove-personalization") (p.personalization || [])[i] = undefined;
+      if (act === "remove-image") (p.images || [])[i] = undefined;
+      if (act === "remove-highlight") (p.highlights || [])[i] = undefined;
+      if (act === "remove-spec") (p.specs || [])[i] = undefined;
+      if (act === "remove-review") (p.reviews || [])[i] = undefined;
+      renderForm();
+      refreshDerived();
+    }
+
+    switch (act) {
+      case "add-desc":
+        p.description = p.description || [];
+        p.description.push("");
+        renderForm(); refreshDerived(); break;
+      case "add-option":
+        p.options = p.options || [];
+        p.options.push({ name: "Colour", type: "swatch", values: [] });
+        renderForm(); refreshDerived(); break;
+      case "add-soldout":
+        p.soldOut = p.soldOut || [];
+        p.soldOut.push(["", ""]);
+        renderForm(); refreshDerived(); break;
+      case "add-personalization":
+        p.personalization = p.personalization || [];
+        p.personalization.push({ id: "", required: true, maxLength: 10, type: "text", autocomplete: "", inputMode: "", pattern: "" });
+        renderForm(); refreshDerived(); break;
+      case "add-image":
+        p.images = p.images || [];
+        p.images.push({ src: "", alt: "" });
+        renderForm(); refreshDerived(); break;
+      case "add-highlight":
+        p.highlights = p.highlights || [];
+        p.highlights.push("");
+        renderForm(); refreshDerived(); break;
+      case "add-spec":
+        p.specs = p.specs || [];
+        p.specs.push(["", ""]);
+        renderForm(); refreshDerived(); break;
+      case "add-review":
+        p.reviews = p.reviews || [];
+        p.reviews.push({ name: "", rating: 5, date: "", title: "", body: "" });
+        renderForm(); refreshDerived(); break;
+      case "add-value":
+        p.options[i].values.push({ label: "", value: "", hex: "", price: 0 });
+        renderForm(); refreshDerived(); break;
+      case "remove-value":
+        p.options[i].values = (p.options[i].values || []).filter(function (_, j) { return j !== parseInt(btn.getAttribute("data-index"), 10); });
+        renderForm(); refreshDerived(); break;
+      case "remove-option":
+        p.options = (p.options || []).filter(function (_, j) { return j !== i; });
+        renderForm(); refreshDerived(); break;
+      case "remove-desc":
+      case "remove-soldout":
+      case "remove-personalization":
+      case "remove-image":
+      case "remove-highlight":
+      case "remove-spec":
+      case "remove-review":
+        removeRow(); break;
+    }
+  }
+
+  // Structural changes for the Bulgarian (i18n) form.
+  function handleBgActButton(act, idx, optName) {
+    var e = getI18nEntry();
+    if (!e) return;
+    var i = idx !== null ? parseInt(idx, 10) : -1;
+    switch (act) {
+      case "add-bg-description":
+        e.description = e.description || [];
+        e.description.push("");
+        break;
+      case "remove-bg-description":
+        (e.description || [])[i] = undefined;
+        break;
+      case "add-bg-highlight":
+        e.highlights = e.highlights || [];
+        e.highlights.push("");
+        break;
+      case "remove-bg-highlight":
+        (e.highlights || [])[i] = undefined;
+        break;
+      case "add-bg-imagealt":
+        e.imageAlts = e.imageAlts || [];
+        e.imageAlts.push("");
+        break;
+      case "remove-bg-imagealt":
+        (e.imageAlts || [])[i] = undefined;
+        break;
+      case "add-bg-spec":
+        e.specs = e.specs || [];
+        e.specs.push(["", ""]);
+        break;
+      case "remove-bg-spec":
+        (e.specs || [])[i] = undefined;
+        break;
+      case "add-bg-review":
+        e.reviews = e.reviews || [];
+        e.reviews.push({ date: "", title: "", body: "" });
+        break;
+      case "remove-bg-review":
+        (e.reviews || [])[i] = undefined;
+        break;
+      case "add-bg-option":
+        e.options = e.options || {};
+        var newName = ["Colour", "Size", "Finish"].filter(function (n) { return !e.options[n]; })[0] || ("Option " + (Object.keys(e.options).length + 1));
+        // Clone the constant so the form edits don't mutate the shared global.
+        e.options[newName] = deepClone(i18nConstants["COLOUR"] || {});
+        break;
+      case "remove-bg-option":
+        delete e.options[optName];
+        break;
+      case "add-bg-option-row":
+        if (e.options && e.options[optName]) e.options[optName][""] = "";
+        break;
+      case "remove-bg-option-row":
+        if (e.options && e.options[optName]) {
+          var keys = Object.keys(e.options[optName]);
+          var oldKey = keys[i];
+          if (oldKey) delete e.options[optName][oldKey];
+        }
+        break;
+    }
+    renderForm();
+    refreshDerived();
+  }
+
+  function field(key, label, type, hint, value) {
+    var attrs = { type: type, value: value || "", "data-key": key };
+    if (type === "text") attrs.placeholder = hint || "";
+    return el("div", null, [el("label", { class: "f" }, hint ? [label, el("span", { class: "hint" }, hint)] : label), el("input", attrs)]);
+  }
+
+  function fieldNumber(key, label, value, opts) {
+    opts = opts || {};
+    var attrs = { type: "number", value: value === null || value === undefined ? "" : String(value), "data-key": key };
+    if (opts.step) attrs.step = opts.step;
+    if (opts.min) attrs.min = opts.min;
+    if (opts.max) attrs.max = opts.max;
+    if (opts.placeholder) attrs.placeholder = opts.placeholder;
+    return el("div", null, [el("label", { class: "f" }, label), el("input", attrs)]);
+  }
+
+  function renderOptionGroup(o, oi) {
+    var box = el("div", { class: "ditem" }, [
+      el("div", { class: "row" }, [
+        el("div", { style: "flex: 1" }, [
+          el("label", { class: "f" }, "Option name"),
+          el("input", { type: "text", value: o.name, "data-key": "options:" + oi + ":name" })
+        ]),
+        el("div", { style: "flex: 1" }, [
+          el("label", { class: "f" }, "Type"),
+          el("select", { value: o.type, "data-key": "options:" + oi + ":type" }, [
+            el("option", { value: "swatch", selected: o.type === "swatch" }, "swatch"),
+            el("option", { value: "pill", selected: o.type === "pill" }, "pill")
+          ])
+        ])
+      ]),
+      el("div", { class: "dynamic", style: "margin-top: 10px" })
+    ]);
+    (o.values || []).forEach(function (v, vi) {
+      box.lastElementChild.appendChild(renderValueRow(v, vi, oi));
+    });
+    box.lastElementChild.appendChild(el("button", { class: "add-btn", "data-act": "add-value", "data-index": oi }, "+ Add value"));
+    box.appendChild(el("div", { class: "ditem-actions" }, [
+      el("button", { class: "btn small danger", "data-act": "remove-option", "data-index": oi }, "Remove option group")
+    ]));
+    return box;
+  }
+
+  function renderValueRow(v, vi, oi) {
+    var v = v || {};
+    // The color swatch and the hex text field show the same value. Only the text
+    // field is bound via data-key; the swatch syncs into it (so an empty hex on
+    // a size/finish option is never clobbered with #000000).
+    var colorInput = el("input", { type: "color", value: v.hex || "#000000" });
+    var hexInput = el("input", { type: "text", value: v.hex || "", "data-key": "options:" + oi + ":values:" + vi + ":hex" });
+    colorInput.addEventListener("input", function () {
+      hexInput.value = colorInput.value;
+      hexInput.dispatchEvent(new Event("input"));
+    });
+    hexInput.addEventListener("input", function () {
+      if (/^#[0-9a-fA-F]{6}$/.test(hexInput.value)) colorInput.value = hexInput.value;
+    });
+    var box = el("div", { class: "row" }, [
+      el("div", { class: "grow" }, [
+        el("label", { class: "f" }, "Label"),
+        el("input", { type: "text", value: v.label || "", "data-key": "options:" + oi + ":values:" + vi + ":label" })
+      ]),
+      el("div", { class: "fixed" }, [
+        el("label", { class: "f" }, "Value"),
+        el("input", { type: "text", value: v.value || "", "data-key": "options:" + oi + ":values:" + vi + ":value" })
+      ]),
+      el("div", { class: "color-pair" }, [colorInput, hexInput]),
+      el("div", { class: "fixed" }, [
+        el("label", { class: "f" }, "Price"),
+        el("input", { type: "number", step: "0.01", value: v.price || 0, "data-key": "options:" + oi + ":values:" + vi + ":price" })
+      ])
+    ]);
+    box.appendChild(el("div", { class: "ditem-actions" }, [
+      el("button", { class: "btn small danger", "data-act": "remove-value", "data-index": vi }, "Remove")
+    ]));
+    return box;
+  }
+
+  function renderPairRow(a, b, i, key) {
+    var box = el("div", { class: "row narrow" }, [
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Colour"), el("input", { type: "text", value: a || "", "data-key": key + ":" + i + ":0" })]),
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Size"), el("input", { type: "text", value: b || "", "data-key": key + ":" + i + ":1" })]),
+      el("div", null, [el("button", { class: "btn small danger", "data-act": "remove-" + key, "data-index": i }, "Remove")])
+    ]);
+    return box;
+  }
+
+  function renderTextRow(text, i, key) {
+    var ta = el("input", { type: "text", value: text || "", "data-key": key + ":" + i });
+    var box = el("div", { class: "row" }, [ta, el("div", null, [el("button", { class: "btn small danger", "data-act": "remove-" + key, "data-index": i }, "Remove")])]);
+    return box;
+  }
+
+  function renderImageRow(img, i) {
+    var img = img || {};
+    var box = el("div", { class: "row" }, [
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Src"), el("input", { type: "text", value: img.src || "", "data-key": "images:" + i + ":src" })]),
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Alt"), el("input", { type: "text", value: img.alt || "", "data-key": "images:" + i + ":alt" })]),
+      el("div", null, [el("button", { class: "btn small danger", "data-act": "remove-image", "data-index": i }, "Remove")])
+    ]);
+    return box;
+  }
+
+  function renderPersonalizationRow(f, i) {
+    var f = f || {};
+    var box = el("div", { class: "ditem" }, [
+      el("div", { class: "row" }, [
+        el("div", { class: "grow" }, [el("label", { class: "f" }, "ID"), el("input", { type: "text", value: f.id || "", "data-key": "personalization:" + i + ":id" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Max length"), el("input", { type: "number", value: f.maxLength || "", "data-key": "personalization:" + i + ":maxLength" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Type"), el("input", { type: "text", value: f.type || "", "data-key": "personalization:" + i + ":type" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Autocomplete"), el("input", { type: "text", value: f.autocomplete || "", "data-key": "personalization:" + i + ":autocomplete" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Input mode"), el("input", { type: "text", value: f.inputMode || "", "data-key": "personalization:" + i + ":inputMode" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Pattern"), el("input", { type: "text", value: f.pattern || "", "data-key": "personalization:" + i + ":pattern" })]),
+        el("div", null, [el("label", { class: "check-row" }, [el("input", { type: "checkbox", checked: f.required, "data-key": "personalization:" + i + ":required" }), "Required"])])
+      ]),
+      el("div", { class: "ditem-actions" }, [el("button", { class: "btn small danger", "data-act": "remove-personalization", "data-index": i }, "Remove")])
+    ]);
+    return box;
+  }
+
+  function renderReviewRow(r, i) {
+    var r = r || {};
+    var box = el("div", { class: "ditem" }, [
+      el("div", { class: "row" }, [
+        el("div", { class: "grow" }, [el("label", { class: "f" }, "Name"), el("input", { type: "text", value: r.name || "", "data-key": "reviews:" + i + ":name" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Rating"), el("input", { type: "number", min: "1", max: "5", value: r.rating || 5, "data-key": "reviews:" + i + ":rating" })]),
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Date"), el("input", { type: "text", value: r.date || "", "data-key": "reviews:" + i + ":date" })]),
+        el("div", { class: "grow" }, [el("label", { class: "f" }, "Title"), el("input", { type: "text", value: r.title || "", "data-key": "reviews:" + i + ":title" })])
+      ]),
+      el("label", { class: "f", style: "margin-top: 10px" }, "Body"),
+      el("textarea", { value: r.body || "", rows: "3", "data-key": "reviews:" + i + ":body" }),
+      el("div", { class: "ditem-actions" }, [el("button", { class: "btn small danger", "data-act": "remove-review", "data-index": i }, "Remove")])
+    ]);
+    return box;
+  }
+
+  /* ===== Bulgarian (i18n) form helpers ===== */
+
+  function renderBgTextRow(text, i, key, act) {
+    var ta = el("input", { type: "text", value: text || "", "data-key": key + ":" + i });
+    var box = el("div", { class: "row" }, [ta, el("div", null, [el("button", { class: "btn small danger", "data-bg-act": act, "data-bg-index": i }, "Remove")])]);
+    return box;
+  }
+
+  function renderBgPairRow(a, b, i, key, act) {
+    var box = el("div", { class: "row narrow" }, [
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Key"), el("input", { type: "text", value: a || "", "data-key": key + ":" + i + ":0" })]),
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Value"), el("input", { type: "text", value: b || "", "data-key": key + ":" + i + ":1" })]),
+      el("div", null, [el("button", { class: "btn small danger", "data-bg-act": act, "data-bg-index": i }, "Remove")])
+    ]);
+    return box;
+  }
+
+  function renderBgReviewRow(r, i) {
+    var r = r || {};
+    var box = el("div", { class: "ditem" }, [
+      el("div", { class: "row" }, [
+        el("div", { class: "fixed" }, [el("label", { class: "f" }, "Date"), el("input", { type: "text", value: r.date || "", "data-key": "bg:reviews:" + i + ":date" })]),
+        el("div", { class: "grow" }, [el("label", { class: "f" }, "Title"), el("input", { type: "text", value: r.title || "", "data-key": "bg:reviews:" + i + ":title" })])
+      ]),
+      el("label", { class: "f", style: "margin-top: 10px" }, "Body"),
+      el("textarea", { value: r.body || "", rows: "3", "data-key": "bg:reviews:" + i + ":body" }),
+      el("div", { class: "ditem-actions" }, [el("button", { class: "btn small danger", "data-bg-act": "remove-bg-review", "data-bg-index": i }, "Remove")])
+    ]);
+    return box;
+  }
+
+  function renderBgInlineRow(opt, key, i, optName) {
+    var box = el("div", { class: "row" }, [
+      el("div", { class: "fixed" }, [el("label", { class: "f" }, "Key"), el("input", { type: "text", value: key, "data-key": "bg:options:" + optName + ":" + i + ":key" })]),
+      el("div", { class: "grow" }, [el("label", { class: "f" }, "Label"), el("input", { type: "text", value: opt[key] || "", "data-key": "bg:options:" + optName + ":" + i + ":value" })]),
+      el("div", null, [el("button", { class: "btn small danger", "data-bg-act": "remove-bg-option-row", "data-bg-index": i, "data-bg-option": optName }, "Remove")])
+    ]);
+    return box;
+  }
+
+  function renderBgOptionGroup(optName, opt) {
+    var isConst = findI18nConstantName(opt) !== null;
+    var constName = isConst ? findI18nConstantName(opt) : "";
+    var box = el("div", { class: "ditem" }, [
+      el("div", { class: "row" }, [
+        el("div", { class: "grow" }, [
+          el("label", { class: "f" }, "Option name"),
+          el("input", { type: "text", value: optName, "data-key": "bg:options:" + optName + ":name" })
+        ]),
+        el("div", { class: "fixed" }, [
+          el("label", { class: "f" }, "Source"),
+          el("select", { value: isConst ? "constant" : "inline", "data-key": "bg:options:" + optName + ":source" }, [
+            el("option", { value: "constant", selected: isConst }, "Constant"),
+            el("option", { value: "inline", selected: !isConst }, "Inline")
+          ])
+        ]),
+        isConst ? el("div", { class: "fixed" }, [
+          el("label", { class: "f" }, "Constant"),
+          el("select", { value: constName, "data-key": "bg:options:" + optName + ":const" }, constantOptionsList())
+        ]) : null
+      ])
+    ]);
+    if (!isConst) {
+      var dynamic = el("div", { class: "dynamic", style: "margin-top: 10px" });
+      Object.keys(opt || {}).forEach(function (k, i) {
+        dynamic.appendChild(renderBgInlineRow(opt, k, i, optName));
+      });
+      dynamic.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-option-row", "data-bg-index": "-1", "data-bg-option": optName }, "+ Add value"));
+      box.appendChild(dynamic);
+    }
+    box.appendChild(el("div", { class: "ditem-actions" }, [
+      el("button", { class: "btn small danger", "data-bg-act": "remove-bg-option", "data-bg-index": optName }, "Remove option group")
+    ]));
+    return box;
+  }
+
+  function constantOptionsList() {
+    return Object.keys(i18nConstants).filter(function (k) {
+      return i18nConstants[k] && typeof i18nConstants[k] === "object" && !Array.isArray(i18nConstants[k]);
+    }).map(function (k) { return el("option", { value: k }, k); });
+  }
+
+  // Fill the Bulgarian form card (bg) with the fields of i18n entry e.
+  function renderBgContent(bg, e) {
+      bg.appendChild(el("div", { class: "form-grid" }, [
+        field("bg:title", "Title", "text", null, e.title),
+        field("bg:badge", "Badge", "text", "e.g. Ново", e.badge)
+      ]));
+      bg.appendChild(el("label", { class: "f" }, "Short"));
+      bg.appendChild(el("textarea", { value: e.short || "", rows: "2", "data-key": "bg:short" }));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Description (paragraphs)"));
+      bg.appendChild(el("div", { class: "dynamic" }));
+      (e.description || []).forEach(function (txt, i) {
+        bg.lastElementChild.appendChild(el("div", { class: "ditem" }, [
+          el("textarea", { value: txt, rows: "3", "data-key": "bg:description:" + i }),
+          el("div", { class: "ditem-actions" }, [el("button", { class: "btn small danger", "data-bg-act": "remove-bg-description", "data-bg-index": i }, "Remove")])
+        ]));
+      });
+      bg.lastElementChild.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-description" }, "+ Add paragraph"));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Highlights"));
+      bg.appendChild(el("div", { class: "dynamic" }));
+      (e.highlights || []).forEach(function (h, i) {
+        bg.lastElementChild.appendChild(renderBgTextRow(h, i, "bg:highlights", "remove-bg-highlight"));
+      });
+      bg.lastElementChild.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-highlight" }, "+ Add highlight"));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Specs (key / value)"));
+      bg.appendChild(el("div", { class: "dynamic" }));
+      (e.specs || []).forEach(function (pair, i) {
+        bg.lastElementChild.appendChild(renderBgPairRow(pair[0], pair[1], i, "bg:specs", "remove-bg-spec"));
+      });
+      bg.lastElementChild.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-spec" }, "+ Add spec"));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Care instructions"));
+      bg.appendChild(el("textarea", { value: e.care || "", rows: "2", "data-key": "bg:care" }));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Image alts (in order)"));
+      bg.appendChild(el("div", { class: "dynamic" }));
+      (e.imageAlts || []).forEach(function (alt, i) {
+        bg.lastElementChild.appendChild(renderBgTextRow(alt, i, "bg:imageAlts", "remove-bg-imagealt"));
+      });
+      bg.lastElementChild.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-imagealt" }, "+ Add alt"));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Options"));
+      bg.appendChild(el("div", { class: "dynamic" }));
+      if (e.options) {
+        Object.keys(e.options).forEach(function (name) {
+          bg.lastElementChild.appendChild(renderBgOptionGroup(name, e.options[name]));
+        });
+      }
+      bg.lastElementChild.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-option" }, "+ Add option group"));
+      bg.appendChild(el("label", { class: "f", style: "margin-top: 14px" }, "Reviews"));
+      bg.appendChild(el("div", { class: "dynamic" }));
+      (e.reviews || []).forEach(function (r, i) {
+        bg.lastElementChild.appendChild(renderBgReviewRow(r, i));
+      });
+      bg.lastElementChild.appendChild(el("button", { class: "add-btn", "data-bg-act": "add-bg-review" }, "+ Add review"));
+  }
+
+  /* =====================================================
+     Output / preview
+  ===================================================== */
+  function refreshDerived() {
+    renderSidebar();
+    var errors = validateAll();
+    renderErrors(errors);
+    renderPreview();
+  }
+
+  function renderPreview() {
+    var p = getSelected();
+    var pre = $("outputPreview");
+    if (!p) {
+      pre.textContent = "Select a product to preview its output.";
+      return;
+    }
+    var text;
+    if (outputMode === "js") {
+      text = "  {\n" + serializeProduct(p) + "\n  },";
+    } else {
+      text = JSON.stringify(p, null, 2);
+    }
+    pre.textContent = text;
+  }
+
+  function showStatus(msg, ok) {
+    var s = $("ghStatus");
+    s.textContent = msg;
+    s.className = "status " + (ok ? "ok" : "err");
+  }
+
+  // Transient confirmation for the output panel.
+  function flash(msg) {
+    var s = $("copyStatus");
+    s.textContent = msg;
+    s.className = "status ok";
+    setTimeout(function () { s.textContent = ""; s.className = "status"; }, 2500);
+  }
+
+  /* =====================================================
+     GitHub
+  ===================================================== */
+  var GITHUB_API = "https://api.github.com";
+
+  function ghHeaders() {
+    var pat = $("ghPat").value.trim();
+    return { "Authorization": "Bearer " + pat, "Accept": "application/vnd.github+json" };
+  }
+
+  // GitHub returns file content as base64 (raw UTF-8 bytes). A bare atob() turns
+  // each UTF-8 byte into one Latin-1 character, which corrupts any non-ASCII text
+  // (e.g. "décor" -> "dÃ©cor"). Decode the bytes as proper UTF-8 instead.
+  function base64ToUtf8(base64) {
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+
+  function loadFileText(text, label) {
+    try {
+      products = parseProducts(text);
+      colorConstants = extractColorConstants(text);
+    } catch (e) {
+      alert("Could not parse " + label + ": " + e.message);
+      return;
+    }
+    // Normalize to LF so the committed content matches the repo (local checkouts
+    // may be CRLF via core.autocrlf=true).
+    fileText = text.replace(/\r\n/g, "\n");
+    selectedIndex = -1;
+    renderForm();
+    refreshDerived();
+    $("loadedFile").textContent = label + " — " + products.length + " products";
+  }
+
+  // Load the Bulgarian (i18n) overlay file. The file text is normalized to LF
+  // (GitHub API content is LF; local checkouts may be CRLF) so region text and
+  // re-serialized entries stay consistent.
+  function loadI18nFile(text, label) {
+    var normalized = text.replace(/\r\n/g, "\n");
+    try {
+      var parsed = parseI18nProducts(normalized);
+      i18nConstants = extractI18nConstants(normalized);
+      i18nOriginalRegions = extractI18nRegions(normalized);
+    } catch (e) {
+      alert("Could not parse i18n-products.js: " + e.message);
+      return;
+    }
+    i18nFileText = normalized;
+    i18nBySlug = {};
+    i18nOriginalBySlug = {};
+    i18nSlugOrder = [];
+    Object.keys(parsed).forEach(function (slug) {
+      i18nOriginalBySlug[slug] = deepClone(parsed[slug]);
+      i18nBySlug[slug] = deepClone(parsed[slug]);
+      i18nSlugOrder.push(slug);
+    });
+    renderForm();
+    refreshDerived();
+    $("loadedI18nFile").textContent = label + " — " + i18nSlugOrder.length + " products";
+  }
+
+  async function fetchLatestFromGitHub() {
+    var repo = $("ghRepo").value.trim();
+    var pat = $("ghPat").value.trim();
+    if (!repo) { showStatus("Enter a repository.", false); return; }
+    if (!pat) { showStatus("Enter a GitHub Personal Access Token first.", false); return; }
+    var productsPath = "assets/js/data/products.js";
+    var i18nPath = "assets/js/data/i18n-products.js";
+    try {
+      var res = await fetch(GITHUB_API + "/repos/" + repo + "/contents/" + productsPath, { headers: ghHeaders() });
+      if (res.status === 404) { showStatus("File not found in repo: " + productsPath, false); return; }
+      if (!res.ok) { showStatus("GitHub error: " + (await res.json()).message, false); return; }
+      var data = await res.json();
+      loadFileText(base64ToUtf8(data.content), "GitHub (branch " + data.ref + ")");
+
+      // Load the Bulgarian overlay as well, if present.
+      var res2 = await fetch(GITHUB_API + "/repos/" + repo + "/contents/" + i18nPath, { headers: ghHeaders() });
+      if (res2.ok) {
+        var data2 = await res2.json();
+        loadI18nFile(base64ToUtf8(data2.content), "GitHub (branch " + data2.ref + ")");
+      } else if (res2.status !== 404) {
+        showStatus("GitHub error reading i18n-products.js: " + (await res2.json()).message, false);
+      }
+      showStatus("Loaded latest products.js" + (i18nFileText ? " and i18n-products.js" : "") + " from GitHub (" + data.ref + ").", true);
+    } catch (e) {
+      showStatus("GitHub request failed: " + e.message, false);
+    }
+  }
+
+  async function commitToGitHub() {
+    var errors = validateAll();
+    if (errors.length) {
+      showStatus("Fix the validation errors above first.", false);
+      return;
+    }
+    var repo = $("ghRepo").value.trim();
+    var branch = $("ghBranch").value.trim();
+    var pat = $("ghPat").value.trim();
+    var message = $("ghMessage").value.trim() || "Update products";
+    var productsPath = "assets/js/data/products.js";
+    var i18nPath = "assets/js/data/i18n-products.js";
+    if (!repo || !branch || !pat) { showStatus("Repository, branch and token are required.", false); return; }
+
+    try {
+      // Fetch the current tree so we can replace only the files we commit and
+      // carry everything else over unchanged (tree + commit API).
+      var res = await fetch(GITHUB_API + "/repos/" + repo + "/trees/" + branch, { headers: ghHeaders() });
+      if (!res.ok) {
+        var gerr = await res.json().catch(function () { return {}; });
+        showStatus("Failed to read current tree: " + (gerr.message || res.status), false);
+        return;
+      }
+      var tree = await res.json();
+
+      // Warn about conflicts for the files we have locally.
+      var conflict = null;
+      if (fileText) {
+        var res2 = await fetch(GITHUB_API + "/repos/" + repo + "/contents/" + productsPath, { headers: ghHeaders() });
+        if (res2.ok) {
+          var data = await res2.json();
+          if (base64ToUtf8(data.content) !== fileText) conflict = productsPath;
+        }
+      }
+      if (!conflict && i18nFileText) {
+        var res3 = await fetch(GITHUB_API + "/repos/" + repo + "/contents/" + i18nPath, { headers: ghHeaders() });
+        if (res3.ok) {
+          var data3 = await res3.json();
+          if (base64ToUtf8(data3.content) !== i18nFileText) conflict = i18nPath;
+        }
+      }
+      if (conflict) {
+        var ok = confirm("The " + conflict + " in GitHub differs from the one you loaded. Commit will overwrite it with your local version. Continue?");
+        if (!ok) return;
+      }
+
+      var entries = tree.tree.map(function (entry) {
+        if (entry.path === productsPath) {
+          return { path: productsPath, content: btoa(unescape(encodeURIComponent(buildFileText(products)))), type: "blob" };
+        }
+        if (entry.path === i18nPath && i18nFileText) {
+          return { path: i18nPath, content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" };
+        }
+        return entry;
+      });
+      // If the i18n file is not in the repo yet but is loaded locally, add it as new.
+      if (i18nFileText && !entries.some(function (e) { return e.path === i18nPath; })) {
+        entries.push({ path: i18nPath, content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" });
+      }
+
+      var body = { message: message, parent: tree.sha, tree: entries };
+      var post = await fetch(GITHUB_API + "/repos/" + repo + "/commits", {
+        method: "POST",
+        headers: ghHeaders(),
+        body: JSON.stringify(body)
+      });
+      if (post.ok) {
+        showStatus("Committed to " + repo + " (" + branch + ")." + (i18nFileText ? " Both products.js and i18n-products.js." : " (products.js only — i18n file not loaded.)"), true);
+      } else {
+        var err = await post.json().catch(function () { return {}; });
+        showStatus("Commit failed: " + (err.message || post.status), false);
+      }
+    } catch (e) {
+      showStatus("Commit failed: " + e.message, false);
+    }
+  }
+
+  /* =====================================================
+     Init
+  ===================================================== */
+  // Delegated listeners (attached once; the form DOM is rebuilt on every render).
+  $("productList").addEventListener("click", function (e) {
+    var item = e.target.closest(".product-item");
+    if (!item) return;
+    selectedIndex = parseInt(item.getAttribute("data-index"), 10);
+    renderForm();
+    refreshDerived();
+  });
+  $("formArea").addEventListener("click", handleActButton);
+  // Related products tag input — delegated (form DOM is rebuilt on every render).
+  $("formArea").addEventListener("click", function (e) {
+    var chipRemove = e.target.closest(".chip-remove");
+    if (chipRemove) {
+      var slug = chipRemove.getAttribute("data-slug");
+      var p = getSelected();
+      if (!p) return;
+      p.related = (p.related || []).filter(function (s) { return s !== slug; });
+      renderRelatedChips(e.target.closest(".related-field"), p);
+      refreshDerived();
+      return;
+    }
+    if (e.target.id === "clearRelatedBtn") {
+      var p2 = getSelected();
+      if (!p2) return;
+      p2.related = [];
+      renderRelatedChips(e.target.closest(".related-field"), p2);
+      refreshDerived();
+      return;
+    }
+  });
+  $("formArea").addEventListener("mousedown", function (e) {
+    var opt = e.target.closest(".related-option");
+    if (!opt) return;
+    e.preventDefault(); // keep focus in the search input
+    var slug = opt.getAttribute("data-slug");
+    var p = getSelected();
+    if (!p) return;
+    if ((p.related || []).indexOf(slug) === -1) {
+      p.related = (p.related || []).concat(slug);
+    }
+    var field = e.target.closest(".related-field");
+    renderRelatedChips(field, p);
+    var input = field.querySelector(".related-chips input");
+    if (input) input.value = "";
+    hideRelatedDropdown();
+    refreshDerived();
+  });
+  $("formArea").addEventListener("input", function (e) {
+    if (e.target.id !== "relatedSearch") return;
+    showRelatedDropdown(e.target, e.target.value);
+  });
+  $("formArea").addEventListener("focusin", function (e) {
+    if (e.target.id !== "relatedSearch") return;
+    showRelatedDropdown(e.target, e.target.value);
+  });
+  $("formArea").addEventListener("focusout", function (e) {
+    if (e.target.id !== "relatedSearch") return;
+    hideRelatedDropdown();
+  });
+  $("formArea").addEventListener("keydown", function (e) {
+    if (e.target.id !== "relatedSearch") return;
+    if (e.key === "Escape") hideRelatedDropdown();
+  });
+  $("formArea").addEventListener("change", function (e) {
+    // BG option-group selects (source / constant) — re-render so the UI
+    // switches between the constant select and the inline rows.
+    var bgKey = e.target.getAttribute ? e.target.getAttribute("data-key") : null;
+    if (bgKey && bgKey.indexOf("bg:") === 0) {
+      setBgField(bgKey, e.target.value);
+      renderForm();
+      refreshDerived();
+    }
+  });
+  $("loadBtn").addEventListener("click", function () { $("fileInput").click(); });
+  $("fileInput").addEventListener("change", function () {
+    var file = this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      loadFileText(e.target.result, file.name);
+    };
+    reader.readAsText(file);
+  });
+  $("loadI18nBtn").addEventListener("click", function () { $("i18nFileInput").click(); });
+  $("i18nFileInput").addEventListener("change", function () {
+    var file = this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      loadI18nFile(e.target.result, file.name);
+    };
+    reader.readAsText(file);
+  });
+  $("addProductBtn").addEventListener("click", function () {
+    products.push({
+      slug: "", title: "", category: "Home", price: 0, compareAt: null, rating: null,
+      reviewCount: null, stock: 0, featured: false, badge: "", short: "",
+      description: [], options: [], soldOut: [], images: [], highlights: [],
+      specs: [], care: "", related: [], reviews: []
+    });
+    selectedIndex = products.length - 1;
+    renderForm();
+    refreshDerived();
+  });
+  $("tabJs").addEventListener("click", function () {
+    outputMode = "js";
+    $("tabJs").classList.add("active");
+    $("tabJson").classList.remove("active");
+    renderPreview();
+  });
+  $("tabJson").addEventListener("click", function () {
+    outputMode = "json";
+    $("tabJson").classList.add("active");
+    $("tabJs").classList.remove("active");
+    renderPreview();
+  });
+  $("copyJsBtn").addEventListener("click", function () {
+    var p = getSelected();
+    if (!p) return;
+    copyText("  {\n" + serializeProduct(p) + "\n  },").then(function () {
+      flash("Copied JS to clipboard");
+    });
+  });
+  $("copyJsonBtn").addEventListener("click", function () {
+    var p = getSelected();
+    if (!p) return;
+    copyText(JSON.stringify(p, null, 2)).then(function () {
+      flash("Copied JSON to clipboard");
+    });
+  });
+  $("copyAllJsonBtn").addEventListener("click", function () {
+    if (products.length === 0) return;
+    copyText(JSON.stringify(products, null, 2)).then(function () {
+      flash("Copied all products (JSON) to clipboard");
+    });
+  });
+  $("fetchLatestBtn").addEventListener("click", fetchLatestFromGitHub);
+  $("commitBtn").addEventListener("click", commitToGitHub);
+
+  // Log out: clear the session flag and return to the login page.
+  $("logoutBtn").addEventListener("click", function () {
+    sessionStorage.removeItem("nexusforgeEditorAuth");
+    location.href = LOGIN_PAGE;
+  });
+
+  // The token is held in the field only for this session — it is intentionally
+  // never written to localStorage, so no credential is ever persisted to disk.
+
+  renderSidebar();
+  renderPreview();
+})();
+</script>
+</body>
+</html>

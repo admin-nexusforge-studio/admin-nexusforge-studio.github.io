@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusForge Studio — Log in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FCFAF8;
+      color: #2F2619;
+      font-family: 'Onest', system-ui, -apple-system, sans-serif;
+    }
+    .login-card {
+      background: #FFFFFF;
+      border: 1px solid #EEECEB;
+      border-radius: 12px;
+      padding: 40px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 8px 30px rgba(47, 38, 25, 0.06);
+    }
+    .login-card h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+    .login-card .sub { font-size: 14px; color: #616161; margin: 0 0 24px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ACAAA7;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      margin-bottom: 16px;
+      color: #2F2619;
+    }
+    input[type="password"]:focus {
+      outline: 2px solid #517939;
+      outline-offset: 1px;
+      border-color: #517939;
+    }
+    button {
+      width: 100%;
+      padding: 11px;
+      background: #75533B;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+    }
+    button:hover { background: #52493D; }
+    .error { color: #C52643; font-size: 13px; margin-top: 12px; min-height: 18px; }
+    .hint { font-size: 12px; color: #616161; margin-top: 14px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <h1>NexusForge Studio</h1>
+    <p class="sub">Product editor — please log in</p>
+    <form id="loginForm" autocomplete="off" novalidate>
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" placeholder="Enter password" autofocus />
+      <button type="submit">Log in</button>
+    </form>
+    <div class="error" id="error"></div>
+    <div class="hint">This session is remembered until you close the browser.</div>
+  </div>
+
+  <script>
+    // ===== Configuration =====
+    // Editor page to redirect to after a successful login.
+    // Deploy the editor as editor.html; change this to match if you rename it.
+    var EDITOR_PAGE = "editor.html";
+
+    // SHA-256 hash (lowercase hex) of your password.
+    // Replace the placeholder with the real hash (see the generation instructions).
+    var PASSWORD_HASH = "9c374c091d551bb6bf6c55f83d52aa6ad310f9ed984475b0bc320e426b9789e8";
+
+    (function () {
+      var form = document.getElementById("loginForm");
+      var input = document.getElementById("password");
+      var error = document.getElementById("error");
+
+      // SHA-256 of a string -> lowercase hex. Uses the same Web Crypto path as
+      // the check below, so the hash is deterministic.
+      function sha256(text) {
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+            return b.toString(16).padStart(2, "0");
+          }).join("");
+        });
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var value = input.value;
+        if (!value) { error.textContent = "Enter a password."; return; }
+        error.textContent = "";
+        sha256(value).then(function (hash) {
+          if (hash === PASSWORD_HASH) {
+            sessionStorage.setItem("nexusforgeEditorAuth", "1");
+            location.href = EDITOR_PAGE;
+          } else {
+            error.textContent = "Invalid password.";
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
