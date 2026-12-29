@@ -2029,8 +2029,12 @@
       var newTree = await treeRes.json();
 
       // Create the commit pointing at the new tree (single parent).
+      // NOTE: the Git-database endpoint /git/commits is the live "Create a
+      // commit" endpoint. The repo-level /repos/{owner}/{repo}/commits path was
+      // retired (it returns 404), which is what made the earlier commit attempt
+      // fail.
       var body = { message: message, parents: [tree.sha], tree: newTree.sha };
-      var post = await fetch(GITHUB_API + "/repos/" + repo + "/commits", {
+      var post = await fetch(GITHUB_API + "/repos/" + repo + "/git/commits", {
         method: "POST",
         headers: ghHeaders(),
         body: JSON.stringify(body)
