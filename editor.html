@@ -1969,7 +1969,11 @@
       // /repos/{owner}/{repo}/trees/{ref} path no longer exists (it returns 404),
       // which is what makes the CORS preflight fail with
       // "Response to preflight request doesn't pass access control check".
-      var res = await fetch(GITHUB_API + "/repos/" + repo + "/git/trees/" + branch, { headers: ghHeaders() });
+      // ?recursive=1 is required: without it GitHub only returns the TOP-LEVEL
+      // tree entries (e.g. the "assets" directory), so nested files like
+      // assets/js/data/products.js never appear in the list and are never
+      // replaced — only the "add i18n if missing" fallback would commit.
+      var res = await fetch(GITHUB_API + "/repos/" + repo + "/git/trees/" + branch + "?recursive=1", { headers: ghHeaders() });
       if (!res.ok) {
         var gerr = await res.json().catch(function () { return {}; });
         showStatus("Failed to read current tree: " + (gerr.message || res.status), false);
