@@ -2011,16 +2011,16 @@
 
       var entries = tree.tree.map(function (entry) {
         if (entry.path === productsPath) {
-          return { path: productsPath, mode: "100644", content: btoa(unescape(encodeURIComponent(buildFileText(products)))), type: "blob" };
+          return { path: productsPath, mode: "100644", content: buildFileText(products), type: "blob" };
         }
         if (entry.path === i18nPath && i18nFileText) {
-          return { path: i18nPath, mode: "100644", content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" };
+          return { path: i18nPath, mode: "100644", content: buildI18nFileText(), type: "blob" };
         }
         return entry;
       });
       // If the i18n file is not in the repo yet but is loaded locally, add it as new.
       if (i18nFileText && !entries.some(function (e) { return e.path === i18nPath; })) {
-        entries.push({ path: i18nPath, mode: "100644", content: btoa(unescape(encodeURIComponent(buildI18nFileText()))), type: "blob" });
+        entries.push({ path: i18nPath, mode: "100644", content: buildI18nFileText(), type: "blob" });
       }
 
       // Create the new tree object first. Entries with `content` are written
